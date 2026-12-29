@@ -51,18 +51,26 @@ async function stopCapture(tabId) {
   if (!active) await chrome.offscreen.closeDocument();
 }
 
-async function setLevel(tabId, level) {
-  level = Math.min(MAX, Math.max(0, level));
-  const now = (await boostedTabs())[tabId];
-  const tab = await chrome.tabs.get(tabId);
-  const host = hostOf(tab) ?? now?.host;
-
-  const sites = await savedSites();
-  // Muting or going back to normal is for now, not for every visit.
-  if (host in sites && level !== 0 && level !== 1) {
+// Waits for the slider to settle, so a drag is one write to disk instead of many.
+let saveTimer;
+function saveSoon(host, level) {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => inOrder(async () => {
+    const sites = await savedSites();
+    if (!(host in sites)) return;
     sites[host] = level;
     await chrome.storage.local.set({ sites });
-  }
+  }), 250);
+}
+
+async function setLevel(tabId, level) {
+  level = Math.min(MAX, Math.max(0, level));
+  const [boosted, sites, tab] = await Promise.all([boostedTabs(), savedSites(), chrome.tabs.get(tabId)]);
+  const now = boosted[tabId];
+  const host = hostOf(tab) ?? now?.host;
+
+  // Muting or going back to normal is for now, not for every visit.
+  if (host in sites && level !== 0 && level !== 1) saveSoon(host, level);
 
   let via = now?.via;
   if (via !== 'tab') via = (await askPage(tabId, { type: 'set', level }))?.handled ? 'page' : null;
@@ -82,6 +90,7 @@ async function setLevel(tabId, level) {
 const scriptFor = (host) => ({ id: `site-${host}`, js: ['boost.js'], matches: [`*://${host}/*`], runAt: 'document_start' });
 
 async function alwaysOn(tabId, host, level) {
+  clearTimeout(saveTimer);
   const sites = await savedSites();
   sites[host] = level;
   await chrome.storage.local.set({ sites });
@@ -117,8 +126,7 @@ async function registerSites() {
 }
 
 async function status(tabId) {
-  const boosted = await boostedTabs();
-  const tab = await chrome.tabs.get(tabId);
+  const [boosted, sites, tab] = await Promise.all([boostedTabs(), savedSites(), chrome.tabs.get(tabId)]);
   const host = hostOf(tab);
   const others = Object.entries(boosted)
     .filter(([id]) => Number(id) !== tabId)
@@ -128,7 +136,7 @@ async function status(tabId) {
     url: tab.url,
     host,
     level: boosted[tabId]?.level ?? 1,
-    always: host in (await savedSites()) && (await chrome.permissions.contains({ origins: [`*://${host}/*`] })),
+    always: host in sites && (await chrome.permissions.contains({ origins: [`*://${host}/*`] })),
     others
   };
 }

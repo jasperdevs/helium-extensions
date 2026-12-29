@@ -5,13 +5,10 @@ const shortName = (host) => host?.replace(/^www\./, '') ?? '';
 const ask = (type, data) => chrome.runtime.sendMessage({ to: 'background', type, ...data });
 
 function showSite(box, { host, title, url }) {
-  const tile = box.querySelector('.tile');
-  tile.textContent = shortName(host)[0] ?? '–';
+  const icon = box.querySelector('.icon');
+  icon.hidden = !host;
   if (host) {
     // The browser's own saved copy of the site's icon, so nothing is downloaded.
-    const icon = new Image();
-    icon.alt = '';
-    icon.onload = () => tile.replaceChildren(icon);
     icon.src = chrome.runtime.getURL(`_favicon/?${new URLSearchParams({ pageUrl: url ?? `https://${host}/`, size: 32 })}`);
   }
   box.querySelector('b').textContent = title || shortName(host) || 'This tab';

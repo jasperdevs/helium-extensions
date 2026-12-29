@@ -1,7 +1,37 @@
 // Runs only on sites the user chose to always boost.
 if (!globalThis.volumeBoost) {
   const boost = globalThis.volumeBoost = { level: 1, context: null, gain: null, clean: null, limited: null };
-  const hooked = new Map();
+  const hooked = new WeakMap();
+  const playing = new Set();
+  let asleep = false;
+  let restTimer;
+
+  // Nothing to boost while everything is paused, so stop using the processor.
+  function rest() {
+    clearTimeout(restTimer);
+    restTimer = setTimeout(() => {
+      if (playing.size || boost.context?.state !== 'running') return;
+      asleep = true;
+      boost.context.suspend();
+    }, 5000);
+  }
+
+  async function wake() {
+    clearTimeout(restTimer);
+    if (!asleep) return;
+    asleep = false;
+    await boost.context.resume();
+  }
+
+  // Listens on the player itself, so it still works if the page moves it around.
+  function follow(media) {
+    const started = () => { playing.add(media); wake(); };
+    const stopped = () => { playing.delete(media); rest(); };
+    media.addEventListener('play', started);
+    for (const type of ['pause', 'ended', 'emptied']) media.addEventListener(type, stopped);
+    if (media.paused) stopped();
+    else started();
+  }
 
   function build() {
     const context = boost.context = new AudioContext();
@@ -12,7 +42,7 @@ if (!globalThis.volumeBoost) {
     boost.limited.gain.value = 0;
     boost.gain.connect(boost.clean).connect(context.destination);
     boost.gain.connect(limiter).connect(boost.limited).connect(context.destination);
-    context.addEventListener('statechange', update);
+    context.addEventListener('statechange', () => { if (context.state === 'running') update(); });
   }
 
   // Sound from another server would go silent if we touched it, so check first.
@@ -33,11 +63,14 @@ if (!globalThis.volumeBoost) {
     }
   }
 
+  const findPlayers = () => [...document.querySelectorAll('video, audio')].filter((media) => media.currentSrc || media.srcObject);
+
   function hook(media) {
     if (!hooked.has(media)) {
       hooked.set(media, isSafe(media).then((safe) => {
         if (!safe) return false;
         boost.context.createMediaElementSource(media).connect(boost.gain);
+        follow(media);
         return true;
       }).catch(() => false));
     }
@@ -47,14 +80,16 @@ if (!globalThis.volumeBoost) {
   // Returns true when everything playing on the page goes through the booster.
   async function update() {
     if (boost.level !== 1 && !boost.context) build();
+    await wake();
+    rest();
     if (boost.context?.state !== 'running') return false;
     const now = boost.context.currentTime;
     boost.gain.gain.setTargetAtTime(boost.level, now, 0.015);
     boost.clean.gain.setTargetAtTime(boost.level > 1 ? 0 : 1, now, 0.015);
     boost.limited.gain.setTargetAtTime(boost.level > 1 ? 0.82 : 0, now, 0.015);
-    const playing = [...document.querySelectorAll('video, audio')].filter((media) => media.currentSrc || media.srcObject);
-    if (boost.level === 1) return playing.some((media) => hooked.has(media));
-    const results = await Promise.all(playing.map(hook));
+    const players = findPlayers();
+    if (boost.level === 1) return players.some((media) => hooked.has(media));
+    const results = await Promise.all(players.map(hook));
     return results.length > 0 && results.every(Boolean);
   }
 
@@ -68,8 +103,8 @@ if (!globalThis.volumeBoost) {
     if (message.type === 'can') {
       if (!boost.context) build();
       const before = boost.level;
-      const playing = [...document.querySelectorAll('video, audio')].filter((media) => media.currentSrc || media.srcObject);
-      Promise.all(playing.map((media) => hooked.get(media) ?? isSafe(media))).then((safe) => {
+      wake().then(() => Promise.all(findPlayers().map((media) => hooked.get(media) ?? isSafe(media)))).then((safe) => {
+        rest();
         reply({ handled: boost.context.state === 'running' && safe.length > 0 && safe.every(Boolean), level: before });
       });
       return true;

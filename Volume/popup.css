@@ -22,8 +22,7 @@ button:hover { background: var(--hover); }
 svg { display: block; width: 18px; height: 18px; margin: auto; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 
 .site { display: flex; align-items: center; gap: 10px; }
-.tile { display: grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 6px; background: var(--hover); font-weight: 600; text-transform: uppercase; }
-.tile img { display: block; width: 20px; height: 20px; }
+.icon { flex: none; width: 20px; height: 20px; }
 .text { flex: 1; min-width: 0; }
 .text > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 b { font-weight: 600; }

@@ -1,40 +1,50 @@
 import { siteOf, clearSite, clearEverywhere } from './clear.js';
 
-const siteForm = document.getElementById('site');
-const allForm = document.getElementById('all');
-const message = document.getElementById('message');
-const boxes = [...siteForm.querySelectorAll('input')];
-const siteButton = siteForm.querySelector('button');
-let tab;
+const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+const host = siteOf(tab)?.hostname.replace(/^www\./, '');
+const buttons = [...document.querySelectorAll('[data-action]')];
 
-function picked() {
-  return Object.fromEntries(boxes.map((box) => [box.name, box.checked]));
-}
+const actions = {
+  refresh: () => clearSite(tab),
+  reset: () => clearSite(tab, { data: true }),
+  fresh: () => clearSite(tab, { data: true, cookies: true }),
+  everywhere: clearEverywhere
+};
 
-async function run(form, job, done) {
-  const button = form.querySelector('button');
-  button.disabled = true;
-  message.textContent = 'Clearing…';
-  try {
-    await job();
-    message.textContent = done;
-  } catch {
-    message.textContent = "That didn't work. Nothing was reloaded.";
+document.querySelector('.tile').textContent = host?.[0] ?? '–';
+document.getElementById('title').textContent = host ? tab.title || host : 'Not a website';
+document.getElementById('host').textContent = host ?? 'Open a site to clear it';
+
+for (const button of buttons) {
+  const note = button.querySelector('small');
+  const usual = note.textContent;
+  const { action } = button.dataset;
+  let timer;
+
+  function say(text, style, time) {
+    clearTimeout(timer);
+    button.classList.remove('ask', 'done');
+    if (style) button.classList.add(style);
+    note.textContent = text;
+    if (time) timer = setTimeout(() => say(usual), time);
   }
-  button.disabled = false;
+
+  button.disabled = !host && action !== 'everywhere';
+  button.addEventListener('click', async () => {
+    // Signing out can't be undone, so it takes a second click.
+    if (action === 'fresh' && !button.classList.contains('ask')) {
+      return say(`Click again to sign out of ${host}`, 'ask', 4000);
+    }
+    say('Clearing…');
+    try {
+      await actions[action]();
+      say(action === 'everywhere' ? 'Cleared' : 'Cleared and reloaded', 'done', 1800);
+    } catch {
+      say("That didn't work. Try again.", null, 3000);
+    }
+  });
 }
 
-siteForm.addEventListener('change', () => { siteButton.disabled = !boxes.some((box) => box.checked); });
-siteForm.addEventListener('submit', (event) => {
-  event.preventDefault();
-  run(siteForm, () => clearSite(tab, picked()), 'Cleared and reloaded.');
+document.addEventListener('keydown', (event) => {
+  if (!event.repeat && /^[1-3]$/.test(event.key)) buttons[event.key - 1].click();
 });
-allForm.addEventListener('submit', (event) => {
-  event.preventDefault();
-  run(allForm, () => clearEverywhere(Number(document.getElementById('hours').value)), 'Cached files cleared.');
-});
-
-[tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-const site = siteOf(tab);
-document.getElementById('host').textContent = site ? site.hostname : 'Not a website';
-if (!site) for (const item of [...boxes, siteButton]) item.disabled = true;

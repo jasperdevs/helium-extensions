@@ -2,13 +2,30 @@
 <html lang="en">
 <head><meta charset="utf-8"><title>Volume</title><link rel="stylesheet" href="popup.css"></head>
 <body>
-  <div class="row">
-    <label for="level">Tab volume</label>
-    <output id="value" for="level">100%</output>
-  </div>
-  <input id="level" type="range" min="0" max="600" step="5" value="100">
-  <button id="reset" disabled>Reset</button>
-  <p id="message" role="status" hidden></p>
+  <template id="control">
+    <div class="line">
+      <button class="mute" aria-label="Mute" title="Mute (M)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 19V5L7.5 9.5z"/><path class="waves" d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="cross" d="m16 9.5 5 5m0-5-5 5"/></svg>
+      </button>
+      <div class="slide"><input class="level" type="range" min="0" max="600" step="5"></div>
+      <input class="percent" aria-label="Type a volume" title="Click to type a volume" autocomplete="off">
+    </div>
+  </template>
+  <template id="other">
+    <section class="card">
+      <div class="site"><span class="tile"></span><span class="text"><b></b><small></small></span>
+        <button class="off" aria-label="Back to normal" title="Back to normal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg></button></div>
+    </section>
+  </template>
+  <main id="this-tab">
+    <div class="site"><span class="tile"></span><span class="text"><b></b><small></small></span></div>
+    <div class="presets">
+      <button data-level="100">100</button><button data-level="150">150</button><button data-level="200">200</button><button data-level="300">300</button><button data-level="400">400</button><button data-level="600">600</button>
+    </div>
+    <p id="message" role="status" hidden></p>
+    <label id="always-row"><span>Always boost <span id="host"></span></span><input id="always" type="checkbox" role="switch"></label>
+  </main>
+  <div id="others" hidden><h2>Also boosted</h2></div>
   <script src="popup.js"></script>
 </body>
 </html>

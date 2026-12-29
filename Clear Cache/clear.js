@@ -19,7 +19,6 @@ export async function clearSite(tab, { files = true, data = false, cookies = fal
   await chrome.tabs.reload(tab.id, { bypassCache: true });
 }
 
-export async function clearEverywhere(hours) {
-  const since = hours ? Date.now() - hours * 3600000 : 0;
-  await chrome.browsingData.remove({ since }, { cache: true });
+export async function clearEverywhere() {
+  await chrome.browsingData.remove({ since: 0 }, { cache: true });
 }

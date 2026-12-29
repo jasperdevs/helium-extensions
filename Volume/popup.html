@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Volume</title><link rel="stylesheet" href="popup.css"></head>
+<body>
+  <div class="row">
+    <label for="level">Tab volume</label>
+    <output id="value" for="level">100%</output>
+  </div>
+  <input id="level" type="range" min="0" max="600" step="5" value="100">
+  <button id="reset" disabled>Reset</button>
+  <p id="message" role="status" hidden></p>
+  <script src="popup.js"></script>
+</body>
+</html>

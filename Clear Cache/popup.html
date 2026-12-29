@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Clear Cache</title><link rel="stylesheet" href="popup.css"></head>
+<body>
+  <form id="site">
+    <h1 id="host">This site</h1>
+    <label><input type="checkbox" name="files" checked> Cached files</label>
+    <label><input type="checkbox" name="data"> Site data</label>
+    <label><input type="checkbox" name="cookies"> Cookies (signs you out)</label>
+    <button>Clear and reload</button>
+  </form>
+  <form id="all">
+    <label for="hours">Cached files for all sites</label>
+    <div>
+      <select id="hours">
+        <option value="1">Last hour</option>
+        <option value="24">Last day</option>
+        <option value="168">Last week</option>
+        <option value="0" selected>All time</option>
+      </select>
+      <button>Clear</button>
+    </div>
+  </form>
+  <p id="message" role="status"></p>
+  <script type="module" src="popup.js"></script>
+</body>
+</html>

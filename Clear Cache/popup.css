@@ -1,0 +1,8 @@
+:root { color-scheme: light dark; }
+body { display: flex; align-items: center; gap: 12px; width: 200px; margin: 0; padding: 14px; box-sizing: border-box; background: light-dark(#ffffff, #1e1e1f); color: light-dark(#1a1a1a, #f5f5f5); font: 600 14px/20px "Segoe UI Variable Text", system-ui, sans-serif; user-select: none; }
+.mark { display: grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 50%; background: light-dark(#e4e4e6, #383839); }
+svg { width: 18px; height: 18px; fill: none; stroke: #fff; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+path { display: none; }
+.done .mark { background: #1b7f42; }
+.done .tick, .failed .cross { display: inline; }
+.failed .mark { background: #c4322b; }

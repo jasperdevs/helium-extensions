@@ -22,7 +22,7 @@ Always boost works on video and audio players. It can't start by itself on sites
 
 ## Clear Cache
 
-Click the icon, or press <kbd>Ctrl</kbd>+<kbd>Q</kbd>, to clear the cached files of every site. A tick shows when it's done. It never touches cookies, logins or site data, and it doesn't reload your page.
+Click the icon, or press <kbd>Ctrl</kbd>+<kbd>Q</kbd>, to clear the cached files of every site. A "Cache cleared" message shows when it's done, then closes itself. It never touches cookies, logins or site data, and it doesn't reload your page.
 
 ## Install
 

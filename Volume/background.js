@@ -76,7 +76,7 @@ async function setLevel(tabId, level) {
       via = 'tab';
     }
   }
-  await remember(tabId, level === 1 ? null : { level, via, host, title: tab.title ?? now?.title });
+  await remember(tabId, level === 1 ? null : { level, via, host, title: tab.title ?? now?.title, url: tab.url ?? now?.url });
 }
 
 const scriptFor = (host) => ({ id: `site-${host}`, js: ['boost.js'], matches: [`*://${host}/*`], runAt: 'document_start' });
@@ -122,9 +122,10 @@ async function status(tabId) {
   const host = hostOf(tab);
   const others = Object.entries(boosted)
     .filter(([id]) => Number(id) !== tabId)
-    .map(([id, { level, host, title }]) => ({ tabId: Number(id), level, host, title }));
+    .map(([id, { level, host, title, url }]) => ({ tabId: Number(id), level, host, title, url }));
   return {
     title: tab.title,
+    url: tab.url,
     host,
     level: boosted[tabId]?.level ?? 1,
     always: host in (await savedSites()) && (await chrome.permissions.contains({ origins: [`*://${host}/*`] })),
@@ -153,7 +154,7 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
       const captured = (await boostedTabs())[sender.tab.id]?.via === 'tab';
       return { level: captured ? 1 : (await savedSites())[host] ?? 1 };
     },
-    boosting: () => remember(sender.tab.id, { level, via: 'page', host, title: sender.tab.title })
+    boosting: () => remember(sender.tab.id, { level, via: 'page', host, title: sender.tab.title, url: sender.url })
   };
   if (!Object.hasOwn(jobs, type)) return;
   inOrder(jobs[type]).then((value) => reply(value ?? {}), (error) => reply({ error: error.message }));
@@ -189,7 +190,7 @@ chrome.tabs.onUpdated.addListener((tabId, change, tab) => {
     const entry = (await boostedTabs())[tabId];
     if (!entry) return;
     if (entry.via === 'page' && !(await askPage(tabId, { type: 'can' }))?.handled) return remember(tabId, null);
-    await remember(tabId, { ...entry, title: tab.title ?? entry.title, host: hostOf(tab) ?? entry.host });
+    await remember(tabId, { ...entry, title: tab.title ?? entry.title, host: hostOf(tab) ?? entry.host, url: tab.url ?? entry.url });
   });
 });
 chrome.tabs.onRemoved.addListener((tabId) => inOrder(async () => {

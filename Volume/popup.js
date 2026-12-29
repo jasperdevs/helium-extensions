@@ -4,8 +4,16 @@ const message = document.getElementById('message');
 const shortName = (host) => host?.replace(/^www\./, '') ?? '';
 const ask = (type, data) => chrome.runtime.sendMessage({ to: 'background', type, ...data });
 
-function showSite(box, host, title) {
-  box.querySelector('.tile').textContent = shortName(host)[0] ?? '–';
+function showSite(box, { host, title, url }) {
+  const tile = box.querySelector('.tile');
+  tile.textContent = shortName(host)[0] ?? '–';
+  if (host) {
+    // The browser's own saved copy of the site's icon, so nothing is downloaded.
+    const icon = new Image();
+    icon.alt = '';
+    icon.onload = () => tile.replaceChildren(icon);
+    icon.src = chrome.runtime.getURL(`_favicon/?${new URLSearchParams({ pageUrl: url ?? `https://${host}/`, size: 32 })}`);
+  }
   box.querySelector('b').textContent = title || shortName(host) || 'This tab';
   box.querySelector('small').textContent = shortName(host);
 }
@@ -82,8 +90,9 @@ function addControl(box, tabId, level, onError) {
 
 (async () => {
   const [{ id: tabId }] = await chrome.tabs.query({ active: true, currentWindow: true });
-  const { title, host, level, always: isAlways, others } = await ask('status', { tabId });
-  showSite(thisTab, host, title);
+  const site = await ask('status', { tabId });
+  const { host, level, always: isAlways, others } = site;
+  showSite(thisTab, site);
   const control = addControl(thisTab, tabId, level, () => {
     message.textContent = "This page's sound can't be changed.";
     message.hidden = false;
@@ -106,7 +115,7 @@ function addControl(box, tabId, level, onError) {
   const list = document.getElementById('others');
   for (const other of others) {
     const card = document.getElementById('other').content.cloneNode(true).firstElementChild;
-    showSite(card, other.host, other.title);
+    showSite(card, other);
     const otherControl = addControl(card, other.tabId, other.level, () => card.remove());
     card.querySelector('.off').addEventListener('click', async () => {
       await otherControl.set(100);
